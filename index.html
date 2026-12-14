@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>비즈보드 소재 만들기</title>
+<meta name="claude:search" content="카카오 비즈보드 960×300 소재를 만드는 실습용 템플릿 도구입니다. 썸네일형 또는 오브젝트형(누끼)을 고르고 이미지를 올린 뒤 메인 카피와 서브 카피를 입력하면 규격에 맞춘 배너가 미리보기와 모바일 화면으로 그려지고, 카피 길이와 이미지 조건을 자동으로 점검해 PNG로 저장할 수 있습니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--panel:light-dark(#f6f6f4,#1c1c1c);--ink:light-dark(#191919,#f2f2f2);--sub:light-dark(#5f5f5f,#a9a9a9);--line:light-dark(#e2e2de,#333);--yel:#fee500;--ok:light-dark(#1d7a46,#5fd08f);--warn:light-dark(#a15c00,#f0b45a);--bad:light-dark(#c4261d,#ff7b72)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--yel);color:#191919;padding:22px 20px}
+header div{max-width:1240px;margin:0 auto}
+header h1{margin:0;font-size:clamp(26px,4vw,38px);line-height:1.1;font-weight:800}
+header p{margin:6px 0 0;font-size:15px}
+</style>
+<header><div>
+<h1>비즈보드 소재 만들기 · 960 × 300</h1>
+<p>썸네일형 / 오브젝트형(누끼) · 이미지 좌측 · 메인 카피 1줄 + 서브 카피 1줄 · 26.10.20 개편 규격 기준</p>
+</div></header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:20px 16px 48px;display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:24px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.ctl{background:var(--panel);border-radius:14px;padding:18px;display:grid;gap:18px;align-content:start}
+.ctl h2,.out h2{margin:0 0 8px;font-size:17px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg label{display:block;border:1.5px solid var(--line);border-radius:10px;padding:10px;text-align:center;cursor:pointer;min-height:44px;font-weight:600;background:var(--bg)}
+.seg input{position:absolute;opacity:0}
+.seg input:checked+span{color:#191919}
+.seg label:has(input:checked){background:var(--yel);border-color:#191919;color:#191919}
+.seg label:has(input:focus-visible){outline:3px solid #191919;outline-offset:2px}
+.f{display:grid;gap:6px}
+.f small{color:var(--sub);font-size:13px}
+.f input[type=text]{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;background:var(--bg);min-height:44px}
+.f input[type=text]:focus{outline:3px solid var(--yel);border-color:#191919}
+.drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;cursor:pointer;background:var(--bg);font-size:14px;color:var(--sub)}
+.drop.on{border-color:#191919;background:light-dark(#fffbe0,#2a2600)}
+.drop b{color:var(--ink)}
+.rng{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.5em;align-items:center;gap:8px;font-size:14px}
+.rng input{width:100%;accent-color:#191919;height:28px}
+.rng output{text-align:end;color:var(--sub)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;min-height:32px}
+.chk input{width:20px;height:20px;accent-color:#191919}
+.cnt{font-size:13px;color:var(--sub)}
+.hide{display:none!important}
+</style>
+<main>
+<section class="ctl" aria-label="설정">
+  <div>
+    <h2>1. 소재 유형</h2>
+    <div class="seg" role="radiogroup">
+      <label><input type="radio" name="type" value="thumb" checked><span>썸네일형</span></label>
+      <label><input type="radio" name="type" value="obj"><span>오브젝트형 (누끼)</span></label>
+    </div>
+  </div>
+
+  <div>
+    <h2>2. 이미지</h2>
+    <label class="drop" id="drop" tabindex="0">
+      <input type="file" id="file" accept="image/png,image/jpeg" hidden>
+      <span id="dropTxt"><b>이미지를 끌어오거나 눌러서 선택</b><br>썸네일형: JPG·PNG (배경 있는 사진)</span>
+    </label>
+  </div>
+
+  <div>
+    <h2>3. 카피</h2>
+    <div class="f">
+      <label for="main">메인 카피 <span class="cnt" id="mainW"></span></label>
+      <input type="text" id="main" maxlength="30" value="" placeholder="메인 카피를 입력하세요">
+    </div>
+    <div class="f" style="margin-top:10px">
+      <label for="sub">서브 카피 <span class="cnt" id="subW"></span></label>
+      <input type="text" id="sub" maxlength="30" value="" placeholder="서브 카피를 입력하세요">
+    </div>
+    <div class="f" style="margin-top:10px">
+      <label for="brand">브랜드명 (광고주체)</label>
+      <input type="text" id="brand" value="라온숨">
+      <small>메인 또는 서브 카피 안에 반드시 들어가야 해요.</small>
+    </div>
+  </div>
+
+  <div>
+    <h2>4. 옵션</h2>
+    <label class="chk"><input type="checkbox" id="guide" checked> 가이드선 보기</label>
+    <div class="seg" role="radiogroup" style="margin-top:6px">
+      <label><input type="radio" name="ab" value="A" checked><span>A안</span></label>
+      <label><input type="radio" name="ab" value="B"><span>B안</span></label>
+    </div>
+  </div>
+</section>
+
+<style>
+.out{display:grid;gap:22px;align-content:start}
+.stage{background:var(--panel);border-radius:14px;padding:14px}
+#cv{width:100%;height:auto;display:block;border-radius:10px;background:repeating-conic-gradient(light-dark(#e9e9e9,#2a2a2a) 0 25%,transparent 0 50%) 0 0/16px 16px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--sub);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:22px}
+@media(max-width:1100px){.row2{grid-template-columns:minmax(0,1fr)}}
+.checks{list-style:none;margin:0;padding:6px 14px;display:grid;background:var(--panel);border-radius:14px}
+.checks li{display:grid;grid-template-columns:1.6em minmax(0,1fr);gap:6px;font-size:14px;padding:9px 0;border-bottom:1px solid var(--line)}.checks li:last-child{border-bottom:0}
+.checks .s{font-weight:800}
+.checks .ok .s{color:var(--ok)}.checks .warn .s{color:var(--warn)}.checks .bad .s{color:var(--bad)}
+.checks small{display:block;color:var(--sub);font-size:13px}
+.phone{width:100%;max-width:300px;margin:0 auto;border:8px solid #191919;border-radius:34px;background:#fff;color:#191919;overflow:hidden}
+.phone .top{padding:14px 14px 6px;font-weight:800;font-size:18px;display:flex;justify-content:space-between}
+.phone .bb{margin:6px 8px 8px}
+.phone .bb img{width:100%;display:block;border-radius:10px}
+.chat{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;padding:8px 14px;align-items:center}
+.chat i{width:40px;height:40px;border-radius:15px;background:#e4e4e4;display:block}
+.chat b,.chat s{display:block;height:9px;border-radius:5px;background:#e4e4e4;text-decoration:none}
+.chat b{width:45%;margin-bottom:7px;background:#d2d2d2}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:10px 16px;border-radius:10px;border:1.5px solid #191919;background:var(--yel);color:#191919;font-weight:700;cursor:pointer}
+.btn.ghost{background:var(--bg);color:var(--ink);border-color:var(--line)}
+.btn:focus-visible{outline:3px solid #191919;outline-offset:2px}
+.note{font-size:13px;color:var(--sub);margin:6px 0 0}
+</style>
+<section class="out" aria-label="미리보기">
+  <div class="stage">
+    <h2>미리보기 (실제 크기 960 × 300)</h2>
+    <canvas id="cv" width="960" height="300" aria-label="비즈보드 미리보기"></canvas>
+    <div class="legend">
+      <span><i style="background:rgba(0,120,255,.35)"></i>이미지 영역</span>
+      <span><i style="background:rgba(255,170,0,.35)"></i>카피 최대 폭 526px</span>
+    </div>
+  </div>
+
+  <div class="row2">
+    <div>
+      <h2>규격 점검</h2>
+      <ul class="checks" id="checks"></ul>
+    </div>
+    <div>
+      <h2>카카오톡 화면에서는</h2>
+      <div class="phone" aria-hidden="true">
+        <div class="top"><span>채팅</span><span>⌕</span></div>
+        <div class="bb"><img id="mob" alt=""></div>
+        <div class="chat"><i></i><div><b></b><s></s></div></div>
+        <div class="chat"><i></i><div><b></b><s></s></div></div>
+        <div class="chat"><i></i><div><b></b><s></s></div></div>
+        <div class="chat"><i></i><div><b></b><s></s></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <h2>저장하기</h2>
+    <div class="btns">
+      <button class="btn" id="dl">PNG 다운로드</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const W=960,H=300,R=18;
+const T={x:40,y:39,w:320,h:222,gap:32};
+const O={x:24,w:314,h:300,fit:260,gap:34,minW:219};
+const MAXW=526,MINW=240;
+const FM='700 46px Pretendard, "Apple SD Gothic Neo", sans-serif';
+const FS='400 38px Pretendard, "Apple SD Gothic Neo", sans-serif';
+const BAN=['최고의','완벽한','인생템','불면','치료','숙면','보장','기적'];
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+const off=document.createElement('canvas');off.width=W;off.height=H;const octx=off.getContext('2d');
+const st={type:'thumb',img:null,hasAlpha:false,light:false,name:''};
+
+const val=id=>+$(id).value;
+const type=()=>document.querySelector('input[name=type]:checked').value;
+const ab=()=>document.querySelector('input[name=ab]:checked').value;
+
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+
+function layout(){
+  const t=type();
+  if(t==='thumb')return{img:{x:T.x,y:T.y,w:T.w,h:T.h},cx:T.x+T.w+T.gap};
+  if(!st.img)return{img:{x:O.x,y:0,w:O.w,h:O.h},cx:O.x+O.w+O.gap,empty:true};
+  const im=st.img,s=Math.min(O.w/im.width,O.fit/im.height);
+  const w=im.width*s,h=im.height*s,x=O.x+(O.w-w)/2,y=(H-h)/2;
+  return{img:{x,y,w,h},cx:x+w+O.gap};
+}
+
+function draw(c,opt){
+  c.clearRect(0,0,W,H);
+  if(opt.bg){c.fillStyle='#f3f3f3';rr(c,0,0,W,H,R);c.fill()}
+  const L=layout(),t=type(),im=st.img;
+  if(t==='thumb'){
+    const a=L.img;
+    c.save();rr(c,a.x,a.y,a.w,a.h,R);c.clip();
+    if(im){
+      const s=Math.max(a.w/im.width,a.h/im.height);
+      const dw=im.width*s,dh=im.height*s;
+      c.drawImage(im,a.x-(dw-a.w)/2,a.y-(dh-a.h)/2,dw,dh);
+    }else if(opt.ph){c.fillStyle='#d9ddd2';c.fillRect(a.x,a.y,a.w,a.h);c.fillStyle='#6b7363';c.font='500 22px Pretendard';c.textAlign='center';c.textBaseline='middle';c.fillText('썸네일 이미지 320×222',a.x+a.w/2,a.y+a.h/2)}
+    c.restore();
+  }else{
+    const a=L.img;
+    if(im)c.drawImage(im,a.x,a.y,a.w,a.h);
+    else if(opt.ph){c.strokeStyle='#9aa190';c.setLineDash([8,6]);c.lineWidth=2;c.strokeRect(a.x+1,a.y+1,a.w-2,a.h-2);c.setLineDash([]);c.fillStyle='#6b7363';c.font='500 22px Pretendard';c.textAlign='center';c.textBaseline='middle';c.fillText('누끼 PNG (최대 314px)',a.x+a.w/2,H/2)}
+  }
+  const m=$('main').value.trim(),s=$('sub').value.trim();
+  c.textAlign='left';c.textBaseline='middle';
+  c.font=FM;c.fillStyle='#191919';c.fillText(m,L.cx,124);
+  c.font=FS;c.fillStyle='#696969';c.fillText(s,L.cx,182);
+  if(opt.guide){
+    const a=L.img;
+    c.fillStyle='rgba(0,120,255,.18)';c.fillRect(a.x,a.y,a.w,a.h);
+    c.fillStyle='rgba(255,170,0,.16)';c.fillRect(L.cx,95,MAXW,115);
+    c.strokeStyle='rgba(255,140,0,.9)';c.setLineDash([6,5]);c.lineWidth=1.5;c.beginPath();c.moveTo(L.cx+MAXW,90);c.lineTo(L.cx+MAXW,215);c.stroke();c.setLineDash([]);
+  }
+  return L;
+}
+
+function measure(f,txt){octx.font=f;return Math.round(octx.measureText(txt).width)}
+
+function checks(L){
+  const t=type(),m=$('main').value.trim(),s=$('sub').value.trim(),b=$('brand').value.trim();
+  const mw=measure(FM,m),sw=measure(FS,s);
+  $('mainW').textContent=`· ${mw}px`;$('subW').textContent=`· ${sw}px`;
+  const out=[];const add=(k,txt,tip)=>out.push({k,txt,tip});
+  if(!st.img)add('bad','이미지를 올려주세요',t==='thumb'?'배경이 있는 JPG·PNG 사진':'배경을 지운 PNG (누끼)');
+  else if(t==='thumb'){
+    st.hasAlpha?add('bad','썸네일형은 투명 배경을 쓸 수 없어요','배경까지 꽉 찬 사진으로 바꿔 주세요'):add('ok','배경 있는 사진 · 영역을 꽉 채움');
+    if(st.light)add('warn','사진 가장자리가 회색 배경(#f3f3f3)과 비슷해요','배경과 구분되는 색의 사진이 좋아요');
+  }else{
+    st.hasAlpha?add('ok','배경이 지워진 누끼 PNG'):add('bad','오브젝트형은 배경을 지운 PNG만 쓸 수 있어요','remove.bg 같은 누끼 도구로 배경을 지워 주세요');
+    L.img.w<O.minW?add('warn',`제품 폭 ${Math.round(L.img.w)}px · 219px 이상 권장`,'세로로 긴 제품은 좁게 보여요. 제품이 가로로 더 넓게 나온 이미지를 쓰면 좋아요'):add('ok',`제품 폭 ${Math.round(L.img.w)}px (219~314px)`);
+  }
+  if(!m)add('bad','메인 카피를 입력하세요');else if(mw>MAXW)add('bad',`메인 카피가 너무 길어요 (${mw}px / 최대 526px)`,'글자 수를 줄여 주세요');else add('ok',`메인 카피 ${mw}px (최대 526px)`);
+  if(!s)add('bad','서브 카피를 입력하세요');else if(sw>MAXW)add('bad',`서브 카피가 너무 길어요 (${sw}px / 최대 526px)`,'글자 수를 줄여 주세요');else add('ok',`서브 카피 ${sw}px (최대 526px)`);
+  if(m&&s&&Math.max(mw,sw)<MINW)add('bad','메인·서브 카피 중 하나는 240px 이상이어야 해요','카피를 조금 더 길게 써 주세요');
+  if(m&&s&&m===s)add('bad','메인 카피와 서브 카피가 같으면 안 돼요');
+  b&&(m+s).includes(b)?add('ok',`광고주체 "${b}" 포함`):add('bad','브랜드명(광고주체)이 카피에 없어요','메인 또는 서브 카피에 브랜드명을 넣어 주세요');
+  const bad=[...(m+s)].filter(ch=>!/[\p{L}\p{N}\s.,!?%~'"()\-+\/&:·]/u.test(ch));
+  bad.length?add('bad',`특수문자·이모지는 쓸 수 없어요: ${[...new Set(bad)].join(' ')}`):add('ok','특수문자·이모지 없음');
+  const ban=BAN.filter(w=>(m+s).includes(w));
+  if(ban.length)add('warn',`브랜드 가이드 금지 표현: ${ban.join(', ')}`,'과장·효능 표현은 바꿔 주세요');
+  const right=L.cx+Math.max(mw,sw);
+  if(m&&s&&W-right>=170)add('warn','오른쪽 빈 공간이 170px 이상이에요','이 경우 화살표 아이콘이 필요해요. 카피를 조금 더 길게 쓰면 해결돼요');
+  out.push({k:'info',id:'sizeChk'});
+  return out;
+}
+
+let lastBlob=null,timer=0;
+function render(){
+  const L=draw(ctx,{bg:true,guide:$('guide').checked,ph:true});
+  const list=checks(L);
+  $('checks').innerHTML=list.map(o=>o.k==='info'?'<li class="warn" id="size"><span class="s">…</span><span>파일 용량 계산 중</span></li>':`<li class="${o.k}"><span class="s">${o.k==='ok'?'✓':o.k==='warn'?'!':'✕'}</span><span>${esc(o.txt)}${o.tip?`<small>${esc(o.tip)}</small>`:''}</span></li>`).join('');
+  clearTimeout(timer);timer=setTimeout(exportAll,250);
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function exportAll(){
+  const p=document.createElement('canvas');p.width=W;p.height=H;
+  draw(p.getContext('2d'),{bg:true,guide:false,ph:false});
+  p.toBlob(b=>{
+    lastBlob=b;if($('mob').src)URL.revokeObjectURL($('mob').src);$('mob').src=URL.createObjectURL(b);
+    const kb=Math.round(b.size/1024),li=$('size');
+    if(li){li.className=kb<=300?'ok':'bad';li.innerHTML=`<span class="s">${kb<=300?'✓':'✕'}</span><span>저장 파일 ${kb}KB (300KB 이하)${kb>300?'<small>사진 용량이 커요. 더 작은 사진을 쓰거나 압축해 주세요</small>':''}</span>`}
+  },'image/png');
+}
+
+let dlr=null;
+if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{dlr=d}).catch(()=>{});
+async function save(blob,name){
+  if(!blob)return;
+  if(dlr){try{await dlr.save({filename:name,data:blob});return}catch(e){return}}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}catch(e){}
+}
+$('dl').addEventListener('click',()=>save(lastBlob,`bizboard_${ab()}.png`));
+
+function analyze(img){
+  const c=document.createElement('canvas');c.width=img.width;c.height=img.height;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);
+  const d=x.getImageData(0,0,c.width,c.height).data;
+  let alpha=false,minX=c.width,minY=c.height,maxX=-1,maxY=-1;
+  for(let y=0;y<c.height;y++)for(let i=0;i<c.width;i++){
+    const a=d[(y*c.width+i)*4+3];
+    if(a<250)alpha=true;
+    if(a>10){if(i<minX)minX=i;if(i>maxX)maxX=i;if(y<minY)minY=y;if(y>maxY)maxY=y}
+  }
+  let sum=0,n=0;const edge=(i,y)=>{const k=(y*c.width+i)*4;sum+=(d[k]+d[k+1]+d[k+2])/3;n++};
+  for(let i=0;i<c.width;i+=4){edge(i,0);edge(i,c.height-1)}
+  for(let y=0;y<c.height;y+=4){edge(0,y);edge(c.width-1,y)}
+  st.light=Math.abs(sum/n-243)<10;
+  st.hasAlpha=alpha;
+  if(alpha&&maxX>=0){
+    const t=document.createElement('canvas');t.width=maxX-minX+1;t.height=maxY-minY+1;
+    t.getContext('2d').drawImage(c,minX,minY,t.width,t.height,0,0,t.width,t.height);
+    st.objImg=t;
+  }else st.objImg=img;
+}
+
+function load(f){
+  if(!f||!/^image\/(png|jpeg)$/.test(f.type))return;
+  const r=new FileReader();
+  r.onload=()=>{const im=new Image();im.onload=()=>{st.raw=im;analyze(im);st.img=type()==='obj'?st.objImg:st.raw;$('dropTxt').innerHTML=`<b>${esc(f.name)}</b><br>다른 이미지로 바꾸려면 다시 누르세요`;render()};im.src=r.result};
+  r.readAsDataURL(f);
+}
+$('file').addEventListener('change',e=>load(e.target.files[0]));
+const dz=$('drop');
+dz.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}});
+['dragenter','dragover'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.add('on')}));
+['dragleave','drop'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.remove('on')}));
+dz.addEventListener('drop',e=>load(e.dataTransfer.files[0]));
+
+function setType(){
+  const t=type();
+  $('dropTxt').querySelector('b')&&!st.raw&&($('dropTxt').innerHTML=t==='thumb'?'<b>이미지를 끌어오거나 눌러서 선택</b><br>썸네일형: JPG·PNG (배경 있는 사진)':'<b>이미지를 끌어오거나 눌러서 선택</b><br>오브젝트형: 배경을 지운 PNG');
+  if(st.raw)st.img=t==='obj'?st.objImg:st.raw;
+  render();
+}
+document.querySelectorAll('input[name=type]').forEach(r=>r.addEventListener('change',setType));
+['main','sub','brand'].forEach(k=>$(k).addEventListener('input',render));
+$('guide').addEventListener('change',render);
+document.querySelectorAll('input[name=ab]').forEach(r=>r.addEventListener('change',render));
+
+render();
+if(document.fonts)Promise.all([document.fonts.load(FM),document.fonts.load(FS)]).then(render).catch(()=>{});
+}
+</script>
+</body>
+</html>
